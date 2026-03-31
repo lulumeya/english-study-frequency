@@ -725,14 +725,33 @@ function seekAudio(e) {
   if (!genreDuration) return;
   const rect = e.currentTarget.getBoundingClientRect();
   const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-  genrePauseOffset = pct * genreDuration;
+  const newOffset = pct * genreDuration;
+
   if (genreIsPlaying) {
-    // Restart from new position
-    genreIsPlaying = false;
-    if (genreBufSource) { try { genreBufSource.stop(); } catch(e){} }
+    // Stop current source without full cleanup
+    if (genreBufSource) {
+      genreBufSource.onended = null; // prevent stopGenreAudio from firing
+      try { genreBufSource.stop(); } catch(e){}
+    }
     genreBufSource = null;
-    genreIsPlaying = false;
-    toggleGenreAudio();
+
+    // Restart from new position using cached buffer
+    const g = genres[currentGenre];
+    const buffer = audioBufferCache[g.audio];
+    if (!buffer) return;
+
+    const ctx = ensureAudioCtx();
+    genreBufSource = ctx.createBufferSource();
+    genreBufSource.buffer = buffer;
+    genreBufSource.connect(genreAnalyser);
+    genreBufSource.onended = () => { if (genreIsPlaying) stopGenreAudio(); };
+    genreBufSource.start(0, newOffset);
+    genreStartTime = ctx.currentTime - newOffset;
+  } else {
+    genrePauseOffset = newOffset;
+    // Update progress bar even when paused
+    document.getElementById('audioProgressFill').style.width = (pct * 100) + '%';
+    document.getElementById('audioTime').textContent = fmtTime(newOffset) + ' / ' + fmtTime(genreDuration);
   }
 }
 
