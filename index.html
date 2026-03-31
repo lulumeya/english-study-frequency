@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frequency Ranges of Musical Instruments</title>
+<script src="https://unpkg.com/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1a1a28;--border:#2a2a3a;--text:#e8e8f0;--text-dim:#8888a0;--accent:#6c5ce7;--sub-bass:#e74c3c;--bass:#e67e22;--low-mid:#f1c40f;--mid:#2ecc71;--upper-mid:#00cec9;--presence:#0984e3;--brilliance:#6c5ce7}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.6}
+  .slide{min-height:100vh;display:none;flex-direction:column;padding:40px;animation:fadeIn .5s ease}
+  .slide.active{display:flex}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Nav */
+  .nav{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:100;background:var(--surface);border:1px solid var(--border);border-radius:50px;padding:10px 20px;backdrop-filter:blur(20px)}
+  .nav button{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 24px;border-radius:25px;cursor:pointer;font-size:14px;font-weight:500;transition:all .2s}
+  .nav button:hover{background:var(--accent);border-color:var(--accent)}
+  .nav button:disabled{opacity:.3;cursor:not-allowed}
+  .nav .page-indicator{display:flex;align-items:center;gap:6px;padding:0 12px}
+  .nav .dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s;cursor:pointer}
+  .nav .dot.active{background:var(--accent);transform:scale(1.3)}
+
+  /* Title */
+  .title-slide{justify-content:center;align-items:center;text-align:center}
+  .title-slide h1{font-size:clamp(36px,5vw,64px);font-weight:800;background:linear-gradient(135deg,#6c5ce7,#00cec9,#fd79a8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:16px}
+  .title-slide .subtitle{font-size:clamp(18px,2.5vw,28px);color:var(--text-dim);font-weight:300;margin-bottom:40px}
+  .title-slide .presenter{font-size:16px;color:var(--text-dim);margin-bottom:60px}
+  .eq-bars{display:flex;gap:4px;align-items:flex-end;height:80px;margin-bottom:40px}
+  .eq-bar{width:6px;border-radius:3px;animation:eqBounce 1s ease-in-out infinite alternate}
+  @keyframes eqBounce{0%{height:10px}100%{height:var(--h)}}
+
+  /* Section titles */
+  .section-title{font-size:36px;font-weight:700;margin-bottom:30px;text-align:center}
+
+  /* Volume */
+  .volume-control{position:fixed;top:20px;left:20px;display:flex;align-items:center;gap:8px;z-index:100;background:var(--surface);border:1px solid var(--border);border-radius:25px;padding:8px 16px}
+  .volume-control label{font-size:18px;cursor:pointer}
+  .volume-control input[type="range"]{width:80px;height:4px;-webkit-appearance:none;background:var(--border);border-radius:2px;outline:none}
+  .volume-control input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer}
+
+  /* Concept */
+  .concept-slide{padding-top:60px}
+  .concept-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px;max-width:800px;margin:0 auto 24px}
+  .concept-card p{font-size:18px;color:var(--text-dim);line-height:1.8}
+  .concept-card .highlight{color:var(--accent);font-weight:600}
+  .wave-demo{max-width:800px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px;text-align:center}
+  .wave-demo canvas{border-radius:8px;display:block;margin:0 auto;max-width:100%}
+  .wave-controls{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  .wave-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:12px 20px;border-radius:10px;cursor:pointer;font-size:14px;transition:all .2s;position:relative}
+  .wave-btn:hover,.wave-btn.active{background:var(--accent);border-color:var(--accent)}
+  .wave-btn .pi{position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:#2ecc71;display:none;animation:pulse .8s infinite}
+  .wave-btn.playing .pi{display:block}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .freq-display{font-size:48px;font-weight:700;color:var(--accent);margin:10px 0}
+  .mini-piano{display:flex;gap:2px;margin-top:16px;justify-content:center}
+  .piano-key{width:36px;height:80px;border-radius:0 0 6px 6px;cursor:pointer;transition:all .1s;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;font-weight:600}
+  .piano-key.white{background:linear-gradient(180deg,#f0f0f0,#e0e0e0);color:#666;border:1px solid #ccc}
+  .piano-key.black{background:linear-gradient(180deg,#333,#111);color:#999;border:1px solid #000;height:52px;width:26px;margin:0 -7px;z-index:2}
+  .piano-key:active,.piano-key.playing{background:var(--accent)!important;color:white!important}
+
+  /* Bands */
+  .bands-slide{padding-top:60px}
+  .spectrum-bar{max-width:1000px;margin:0 auto 40px}
+  .spectrum-bar .bar{display:flex;height:60px;border-radius:12px;overflow:hidden}
+  .spectrum-bar .band{display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .3s;font-size:12px;font-weight:600;color:rgba(0,0,0,.7)}
+  .spectrum-bar .band:hover{filter:brightness(1.2);transform:scaleY(1.1)}
+  .spectrum-bar .band.active{transform:scaleY(1.2);filter:brightness(1.3);z-index:2}
+  .freq-labels{display:flex;justify-content:space-between;margin-top:8px;color:var(--text-dim);font-size:12px}
+  .band-detail{max-width:1000px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px;display:none}
+  .band-detail.active{display:block;animation:fadeIn .3s}
+  .band-detail h3{font-size:24px;margin-bottom:12px}
+  .band-detail .range{color:var(--text-dim);font-size:16px;margin-bottom:16px}
+  .band-detail .desc{font-size:16px;line-height:1.8}
+  .band-detail .keywords{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .band-detail .keyword{background:var(--surface2);border:1px solid var(--border);padding:6px 14px;border-radius:20px;font-size:13px;color:var(--text-dim)}
+  .band-play-btn{display:inline-flex;align-items:center;gap:6px;margin-top:16px;background:var(--surface2);border:1px solid var(--border);color:var(--accent);padding:10px 20px;border-radius:10px;cursor:pointer;font-size:14px;transition:all .2s}
+  .band-play-btn:hover{background:var(--accent);color:white}
+  .band-instruments{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .band-inst-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:12px;transition:all .15s}
+  .band-inst-btn:hover{background:var(--accent);border-color:var(--accent)}
+  .band-inst-btn.playing{background:var(--accent);border-color:var(--accent)}
+
+  /* Explorer */
+  .explorer-slide{padding-top:40px}
+  .explorer-slide .instruction{text-align:center;color:var(--text-dim);margin-bottom:24px;font-size:15px}
+  .explorer-layout{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:200px 1fr;gap:20px}
+  .instrument-categories{display:flex;flex-direction:column;gap:4px}
+  .cat-btn{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);padding:12px 16px;border-radius:10px;cursor:pointer;font-size:13px;text-align:left;transition:all .2s}
+  .cat-btn:hover{background:var(--surface2);color:var(--text)}
+  .cat-btn.active{background:var(--accent);color:white;border-color:var(--accent)}
+  .explorer-main{display:flex;flex-direction:column;gap:16px}
+  .freq-ruler{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px}
+  .ruler-track{height:40px;background:var(--surface2);border-radius:8px;position:relative;overflow:hidden}
+  .ruler-band{position:absolute;top:0;height:100%;border-radius:4px;opacity:.15}
+  .ruler-ticks{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--text-dim)}
+  .instrument-range{position:absolute;top:4px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:white;cursor:pointer;transition:all .3s;z-index:5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+  .instrument-range:hover{transform:scaleY(1.15);filter:brightness(1.2);z-index:10}
+  .instrument-range.selected{transform:scaleY(1.3);filter:brightness(1.3);z-index:10;box-shadow:0 0 20px rgba(108,92,231,.5)}
+  .instrument-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .inst-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s;text-align:center;position:relative}
+  .inst-card:hover{background:var(--surface2);transform:translateY(-2px)}
+  .inst-card.selected{border-color:var(--accent);background:rgba(108,92,231,.1)}
+  .inst-card .emoji{font-size:32px;margin-bottom:8px}
+  .inst-card .name{font-size:13px;font-weight:600;margin-bottom:4px}
+  .inst-card .freq{font-size:11px;color:var(--text-dim)}
+  .inst-card .play-icon{position:absolute;top:8px;right:8px;font-size:14px;opacity:0;transition:opacity .2s}
+  .inst-card:hover .play-icon{opacity:.6}
+  .inst-card.playing{box-shadow:0 0 15px rgba(108,92,231,.3)}
+  .inst-card.playing .play-icon{opacity:1}
+  .inst-info{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;display:none}
+  .inst-info.active{display:block;animation:fadeIn .3s}
+  .inst-info h3{font-size:22px;margin-bottom:8px}
+  .inst-info .freq-range{color:var(--accent);font-size:16px;font-weight:600;margin-bottom:16px}
+  .inst-info .desc{color:var(--text-dim);line-height:1.8;font-size:15px}
+  .inst-info .vocab{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+  .inst-info .vocab h4{font-size:14px;color:var(--text-dim);margin-bottom:8px}
+  .inst-info .vocab-item{display:inline-block;background:var(--surface2);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-size:13px;margin:4px}
+  .inst-info .vocab-item .kr{color:var(--text-dim);font-size:11px}
+  .note-buttons{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .note-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:12px;transition:all .15s}
+  .note-btn:hover{background:var(--accent);border-color:var(--accent)}
+  .note-btn:active{transform:scale(.95)}
+  .note-btn.playing{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px rgba(108,92,231,.4)}
+
+  /* ═══ GENRE ENSEMBLE ═══ */
+  .genre-slide{padding-top:40px}
+  .genre-tabs{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
+  .genre-tab{background:var(--surface);border:2px solid var(--border);color:var(--text-dim);padding:14px 28px;border-radius:14px;cursor:pointer;font-size:16px;font-weight:600;transition:all .2s}
+  .genre-tab:hover{border-color:var(--accent);color:var(--text)}
+  .genre-tab.active{background:var(--accent);border-color:var(--accent);color:white}
+  .genre-container{max-width:1000px;margin:0 auto}
+
+  /* Audio Player */
+  .audio-player-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px}
+  .audio-player-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px}
+  .audio-player-title{font-size:20px;font-weight:700}
+  .audio-player-title small{font-weight:400;font-size:13px;color:var(--text-dim);display:block;margin-top:4px}
+  .audio-player-controls{display:flex;gap:10px;align-items:center}
+  .ensemble-play-btn{background:var(--accent);border:none;color:white;padding:14px 32px;border-radius:12px;cursor:pointer;font-size:16px;font-weight:700;transition:all .2s;display:flex;align-items:center;gap:8px}
+  .ensemble-play-btn:hover{filter:brightness(1.2);transform:scale(1.03)}
+  .ensemble-play-btn.playing{background:#e74c3c}
+  .audio-time{color:var(--text-dim);font-size:13px;font-variant-numeric:tabular-nums;min-width:90px;text-align:center}
+
+  /* Spectrum Visualizer */
+  .genre-spectrum{width:100%;height:140px;border-radius:10px;margin-bottom:12px;background:var(--bg)}
+  /* Progress bar */
+  .audio-progress-wrap{width:100%;height:8px;background:var(--surface2);border-radius:4px;cursor:pointer;position:relative;margin-bottom:16px}
+  .audio-progress-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),#00cec9);width:0%;transition:width .1s linear;pointer-events:none}
+
+  /* Genre description */
+  .genre-desc-box{color:var(--text-dim);font-size:14px;line-height:1.7;margin-bottom:20px}
+
+  /* Instrument cards for try-yourself */
+  .genre-instruments-title{font-size:15px;font-weight:600;color:var(--text-dim);margin-bottom:12px}
+  .genre-inst-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .genre-inst-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:all .2s;text-align:center}
+  .genre-inst-card:hover{background:var(--surface2);transform:translateY(-2px)}
+  .genre-inst-card:active{transform:scale(.97)}
+  .genre-inst-card.playing{border-color:var(--accent);box-shadow:0 0 15px rgba(108,92,231,.3)}
+  .genre-inst-card .gi-emoji{font-size:28px;margin-bottom:6px}
+  .genre-inst-card .gi-name{font-size:13px;font-weight:600;margin-bottom:2px}
+  .genre-inst-card .gi-freq{font-size:11px;color:var(--text-dim)}
+  .genre-inst-card .gi-role{font-size:11px;color:var(--accent);margin-top:4px}
+
+  .loading-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(108,92,231,.15);border:1px solid var(--accent);padding:6px 14px;border-radius:20px;font-size:12px;color:var(--accent)}
+  .loading-badge .spinner{width:12px;height:12px;border:2px solid var(--accent);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Audio Quality */
+  .quality-slide{padding-top:50px}
+  .quality-demos{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+  .demo-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+  .demo-card.full-width{grid-template-columns:1fr}
+  .demo-text h3{font-size:20px;font-weight:700;margin-bottom:10px}
+  .demo-text p{color:var(--text-dim);font-size:14px;line-height:1.7}
+  .demo-text .em{color:var(--accent);font-weight:600}
+  .demo-visual{position:relative}
+  .demo-visual canvas{width:100%;border-radius:10px;background:var(--bg);display:block}
+  .demo-controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+  .demo-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:all .15s}
+  .demo-btn:hover{border-color:var(--accent)}
+  .demo-btn.active{background:var(--accent);border-color:var(--accent);color:white}
+  .demo-label{text-align:center;color:var(--text-dim);font-size:12px;margin-top:6px}
+  /* Comparison side-by-side */
+  .compare-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .compare-box{text-align:center}
+  .compare-box canvas{width:100%;border-radius:8px;background:var(--bg);display:block;margin-bottom:4px}
+  .compare-box .compare-label{font-size:12px;font-weight:600}
+  .compare-box .compare-sub{font-size:11px;color:var(--text-dim)}
+  @media(max-width:768px){.demo-card{grid-template-columns:1fr}.compare-row{grid-template-columns:1fr}}
+
+  /* EQ */
+  .eq-slide{padding-top:60px}
+  .eq-slide .instruction{text-align:center;color:var(--text-dim);margin-bottom:30px}
+  .eq-playground{max-width:900px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px}
+  .eq-visualizer{width:100%;height:120px;margin-bottom:16px;border-radius:8px}
+  .eq-sliders{display:flex;justify-content:space-around;align-items:flex-end;height:280px;margin-bottom:20px;gap:4px;overflow-x:auto;min-width:0}
+  .eq-channel{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1}
+  .eq-channel .label{font-size:11px;color:var(--text-dim)}
+  .eq-channel .db-val{font-size:13px;font-weight:600;min-width:40px;text-align:center}
+  .eq-channel input[type="range"]{-webkit-appearance:none;width:160px;height:6px;border-radius:3px;background:var(--surface2);transform:rotate(-90deg);transform-origin:center;margin:60px 0}
+  .eq-channel{min-width:0;flex:1 1 0}
+  .eq-channel input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid white}
+  .eq-play-controls{display:flex;gap:12px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+  .eq-play-btn{background:var(--accent);border:none;color:white;padding:12px 28px;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;transition:all .2s}
+  .eq-play-btn:hover{filter:brightness(1.2)}
+  .eq-play-btn.playing{background:#e74c3c}
+  .eq-source-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:12px 20px;border-radius:12px;cursor:pointer;font-size:13px;transition:all .2s}
+  .eq-source-btn:hover,.eq-source-btn.active{background:var(--accent);border-color:var(--accent)}
+  .eq-presets{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+  .preset-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 20px;border-radius:10px;cursor:pointer;font-size:13px;transition:all .2s}
+  .preset-btn:hover,.preset-btn.active{background:var(--accent);border-color:var(--accent)}
+  .eq-description{max-width:900px;margin:20px auto 0;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;display:none}
+  .eq-description.active{display:block;animation:fadeIn .3s}
+  .eq-description h3{margin-bottom:8px}
+  .eq-description p{color:var(--text-dim);line-height:1.8}
+
+  /* Vocab */
+  .vocab-slide{padding-top:60px;align-items:center}
+  .vocab-list{max-width:700px;width:100%;display:flex;flex-direction:column;gap:10px}
+  .vocab-row{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:grid;grid-template-columns:180px 1fr 120px;align-items:center;gap:16px;cursor:pointer;transition:all .2s}
+  .vocab-row:hover{background:var(--surface2)}
+  .vocab-row .en{font-weight:600;font-size:16px}
+  .vocab-row .meaning{color:var(--text-dim);font-size:14px}
+  .vocab-row .pron{color:var(--accent);font-size:13px;font-style:italic}
+
+  /* Thanks */
+  .thanks-slide{justify-content:center;align-items:center;text-align:center}
+  .thanks-slide h2{font-size:clamp(32px,4vw,56px);font-weight:800;margin-bottom:20px;background:linear-gradient(135deg,#6c5ce7,#00cec9);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .thanks-slide p{color:var(--text-dim);font-size:18px;max-width:500px;line-height:1.8}
+
+  .key-hint{position:fixed;top:20px;right:20px;color:var(--text-dim);font-size:12px;z-index:100}
+  .key-hint kbd{background:var(--surface);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-family:inherit}
+
+  @media(max-width:768px){
+    .slide{padding:20px}
+    .explorer-layout{grid-template-columns:1fr}
+    .instrument-categories{flex-direction:row;flex-wrap:wrap}
+    .eq-sliders{height:auto;flex-wrap:wrap}
+    .vocab-row{grid-template-columns:1fr;gap:4px}
+    .nav{bottom:10px;padding:8px 12px}
+    .track-row{grid-template-columns:40px 120px 1fr 80px;gap:8px;padding:8px 12px}
+    .genre-header{flex-direction:column;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="volume-control">
+  <label id="volIcon" onclick="toggleMute()">&#128264;</label>
+  <input type="range" min="0" max="100" value="30" id="volumeSlider" oninput="setVolume(this.value)">
+</div>
+<div class="nav">
+  <button id="prevBtn" onclick="changeSlide(-1)">&#9664; Prev</button>
+  <div class="page-indicator" id="dots"></div>
+  <button id="nextBtn" onclick="changeSlide(1)">Next &#9654;</button>
+</div>
+<div class="key-hint"><kbd>&larr;</kbd> <kbd>&rarr;</kbd></div>
+
+<!-- SLIDE 0: Title -->
+<div class="slide title-slide active" id="slide-0">
+  <div class="eq-bars" id="titleBars"></div>
+  <h1>Frequency Ranges of<br>Musical Instruments</h1>
+  <p class="subtitle">Understanding Sound Through the Frequency Spectrum</p>
+  <p class="presenter">English Study Group &mdash; 2026</p>
+</div>
+
+<!-- SLIDE 1: What is Frequency -->
+<div class="slide concept-slide" id="slide-1">
+  <h2 class="section-title">What is Frequency?</h2>
+  <div class="concept-card">
+    <p><span class="highlight">Frequency</span> = vibrations per second, measured in <span class="highlight">Hertz (Hz)</span>.<br><br>
+    <strong>Low frequency</strong> = deep, heavy sound (bass)<br>
+    <strong>High frequency</strong> = bright, sharp sound (treble)<br><br>
+    Humans hear <span class="highlight">20 Hz</span> to <span class="highlight">20,000 Hz</span>.</p>
+  </div>
+  <div class="wave-demo">
+    <canvas id="waveCanvas" width="740" height="150"></canvas>
+    <div class="freq-display" id="freqDisplay">440 Hz</div>
+    <div style="color:var(--text-dim);font-size:14px">Click to hear & see different frequencies</div>
+    <div class="wave-controls">
+      <button class="wave-btn" onclick="setWaveFreq(80,this)">80 Hz<br><small>Bass</small><span class="pi"></span></button>
+      <button class="wave-btn active" onclick="setWaveFreq(440,this)">440 Hz<br><small>A4</small><span class="pi"></span></button>
+      <button class="wave-btn" onclick="setWaveFreq(1000,this)">1 kHz<br><small>Mid</small><span class="pi"></span></button>
+      <button class="wave-btn" onclick="setWaveFreq(4000,this)">4 kHz<br><small>Presence</small><span class="pi"></span></button>
+      <button class="wave-btn" onclick="setWaveFreq(10000,this)">10 kHz<br><small>Brilliance</small><span class="pi"></span></button>
+    </div>
+    <p style="margin-top:16px;color:var(--text-dim);font-size:13px">&#127929; Real sampled piano:</p>
+    <div class="mini-piano" id="miniPiano"></div>
+  </div>
+</div>
+
+<!-- SLIDE 2: Frequency Bands -->
+<div class="slide bands-slide" id="slide-2">
+  <h2 class="section-title">The 7 Frequency Bands</h2>
+  <p style="text-align:center;color:var(--text-dim);margin-bottom:20px">Click each band to hear it</p>
+  <div class="spectrum-bar">
+    <div class="bar">
+      <div class="band" style="flex:1;background:var(--sub-bass)" onclick="showBand(0)">Sub Bass</div>
+      <div class="band" style="flex:1.2;background:var(--bass)" onclick="showBand(1)">Bass</div>
+      <div class="band" style="flex:1.5;background:var(--low-mid)" onclick="showBand(2)">Low Mid</div>
+      <div class="band" style="flex:2;background:var(--mid)" onclick="showBand(3)">Mid</div>
+      <div class="band" style="flex:2;background:var(--upper-mid)" onclick="showBand(4)">Upper Mid</div>
+      <div class="band" style="flex:2;background:var(--presence)" onclick="showBand(5)">Presence</div>
+      <div class="band" style="flex:1.5;background:var(--brilliance)" onclick="showBand(6)">Brilliance</div>
+    </div>
+    <div class="freq-labels"><span>20 Hz</span><span>60</span><span>250</span><span>500</span><span>2k</span><span>4k</span><span>6k</span><span>20k Hz</span></div>
+  </div>
+  <div class="band-detail" id="band-0"><h3 style="color:var(--sub-bass)">Sub Bass (20&ndash;60 Hz)</h3><div class="range">You <em>feel</em> this in your chest.</div><div class="desc">Movie explosions, kick drums, bass synths.</div><button class="band-play-btn" onclick="playSweep(20,60,2)">&#128266; Sweep</button><div class="band-instruments"><button class="band-inst-btn" onclick="sfPlay('contrabass','C2',this)">Double Bass</button><button class="band-inst-btn" onclick="sfPlay('tuba','Bb1',this)">Tuba</button></div><div class="keywords"><span class="keyword">rumble</span><span class="keyword">subwoofer</span></div></div>
+  <div class="band-detail" id="band-1"><h3 style="color:var(--bass)">Bass (60&ndash;250 Hz)</h3><div class="range">"Warmth" and "body" of music.</div><div class="desc">Bass guitar, cello, male voice. Too much = muddy.</div><button class="band-play-btn" onclick="playSweep(60,250,2)">&#128266; Sweep</button><div class="band-instruments"><button class="band-inst-btn" onclick="sfPlay('cello','G2',this)">Cello</button><button class="band-inst-btn" onclick="sfPlay('electric_bass_finger','E2',this)">Bass Guitar</button></div><div class="keywords"><span class="keyword">warm</span><span class="keyword">muddy</span><span class="keyword">boomy</span></div></div>
+  <div class="band-detail" id="band-2"><h3 style="color:var(--low-mid)">Low Mid (250&ndash;500 Hz)</h3><div class="range">Instrument "body".</div><div class="desc">Guitar body, piano lower register. Too much = boxy.</div><button class="band-play-btn" onclick="playSweep(250,500,2)">&#128266; Sweep</button><div class="band-instruments"><button class="band-inst-btn" onclick="sfPlay('acoustic_grand_piano','C3',this)">Piano</button><button class="band-inst-btn" onclick="sfPlay('clarinet','D4',this)">Clarinet</button></div><div class="keywords"><span class="keyword">boxy</span><span class="keyword">fullness</span></div></div>
+  <div class="band-detail" id="band-3"><h3 style="color:var(--mid)">Midrange (500 Hz&ndash;2 kHz)</h3><div class="range">Most important for human ears.</div><div class="desc">Vocals, guitar melody. Phone calls = this range.</div><button class="band-play-btn" onclick="playSweep(500,2000,2)">&#128266; Sweep</button><div class="band-instruments"><button class="band-inst-btn" onclick="sfPlay('violin','A4',this)">Violin</button><button class="band-inst-btn" onclick="sfPlay('trumpet','Bb4',this)">Trumpet</button></div><div class="keywords"><span class="keyword">clarity</span><span class="keyword">vocal</span></div></div>
+  <div class="band-detail" id="band-4"><h3 style="color:var(--upper-mid)">Upper Mid (2&ndash;4 kHz)</h3><div class="range">"Attack" and "presence".</div><div class="desc">Ear is MOST sensitive here (~3 kHz). Too much = fatigue.</div><button class="band-play-btn" onclick="playSweep(2000,4000,2)">&#128266; Sweep</button><div class="band-instruments"><button class="band-inst-btn" onclick="sfPlay('oboe','A5',this)">Oboe</button><button class="band-inst-btn" onclick="sfPlay('flute','C6',this)">Flute</button></div><div class="keywords"><span class="keyword">attack</span><span class="keyword">harsh</span></div></div>
+  <div class="band-detail" id="band-5"><h3 style="color:var(--presence)">Presence (4&ndash;6 kHz)</h3><div class="range">"Close" vs "far away".</div><div class="desc">Sibilance ("sss") starts here.</div><button class="band-play-btn" onclick="playSweep(4000,6000,2)">&#128266; Sweep</button><div class="keywords"><span class="keyword">sibilance</span><span class="keyword">close</span></div></div>
+  <div class="band-detail" id="band-6"><h3 style="color:var(--brilliance)">Brilliance (6&ndash;20 kHz)</h3><div class="range">Sparkle and "air".</div><div class="desc">Cymbals, string shimmer. Hi-Res Audio captures above 20 kHz.</div><button class="band-play-btn" onclick="playSweep(6000,16000,2)">&#128266; Sweep</button><div class="keywords"><span class="keyword">sparkle</span><span class="keyword">airy</span><span class="keyword">hi-res</span></div></div>
+</div>
+
+<!-- SLIDE 3: Instrument Explorer -->
+<div class="slide explorer-slide" id="slide-3">
+  <h2 class="section-title">Instrument Explorer <span id="sfLoadStatus"></span></h2>
+  <p class="instruction">Click an instrument to hear its <strong>real sampled sound</strong></p>
+  <div class="explorer-layout">
+    <div class="instrument-categories" id="instCategories"></div>
+    <div class="explorer-main">
+      <div class="freq-ruler"><div class="ruler-track" id="rulerTrack"><div class="ruler-band" style="left:0%;width:3%;background:var(--sub-bass)"></div><div class="ruler-band" style="left:3%;width:15%;background:var(--bass)"></div><div class="ruler-band" style="left:18%;width:10%;background:var(--low-mid)"></div><div class="ruler-band" style="left:28%;width:20%;background:var(--mid)"></div><div class="ruler-band" style="left:48%;width:10%;background:var(--upper-mid)"></div><div class="ruler-band" style="left:58%;width:8%;background:var(--presence)"></div><div class="ruler-band" style="left:66%;width:34%;background:var(--brilliance)"></div></div><div class="ruler-ticks"><span>20</span><span>50</span><span>100</span><span>200</span><span>500</span><span>1k</span><span>2k</span><span>5k</span><span>10k</span><span>20k</span></div></div>
+      <div class="instrument-grid" id="instGrid"></div>
+      <div class="inst-info" id="instInfo"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 4: GENRE ENSEMBLES -->
+<div class="slide genre-slide" id="slide-4">
+  <h2 class="section-title">Genre Ensembles</h2>
+  <p style="text-align:center;color:var(--text-dim);margin-bottom:20px">Listen to real performances and hear how instruments combine in each genre</p>
+  <div class="genre-tabs">
+    <button class="genre-tab active" onclick="selectGenre('rock',this)">&#127928; Rock Band</button>
+    <button class="genre-tab" onclick="selectGenre('classical',this)">&#127931; Classical</button>
+    <button class="genre-tab" onclick="selectGenre('jazz',this)">&#127927; Jazz</button>
+  </div>
+  <div class="genre-container" id="genreContainer">
+    <!-- Audio Player -->
+    <div class="audio-player-box">
+      <div class="audio-player-header">
+        <div class="audio-player-title" id="genreTitle"></div>
+        <div class="audio-player-controls">
+          <button class="ensemble-play-btn" id="ensembleBtn" onclick="toggleGenreAudio()">&#9654; Play</button>
+          <span class="audio-time" id="audioTime">0:00 / 0:00</span>
+        </div>
+      </div>
+      <canvas class="genre-spectrum" id="genreSpectrum"></canvas>
+      <div class="audio-progress-wrap" id="audioProgressWrap" onclick="seekAudio(event)">
+        <div class="audio-progress-fill" id="audioProgressFill"></div>
+      </div>
+    </div>
+    <!-- Description -->
+    <div class="genre-desc-box" id="genreDesc"></div>
+    <!-- Instruments: try each one -->
+    <div class="genre-instruments-title">&#127925; Try each instrument (sampled sounds):</div>
+    <div class="genre-inst-grid" id="genreInstGrid"></div>
+  </div>
+</div>
+
+<!-- SLIDE 5: Audio Quality - Visual Demos -->
+<div class="slide quality-slide" id="slide-5">
+  <h2 class="section-title">Why Does Hi-Res Audio Matter?</h2>
+  <div class="quality-demos">
+
+    <!-- Demo 1: Bit Depth = Staircase Effect -->
+    <div class="demo-card">
+      <div class="demo-text">
+        <h3>1. Bit Depth &mdash; The "Staircase" Effect</h3>
+        <p>Sound is a smooth wave, but digital recording must snap it to <span class="em">fixed levels</span>.<br><br>
+        Like pixels in an image, fewer levels = visible "stairs".<br>
+        <span class="em">8-bit</span> = 256 levels (rough stairs)<br>
+        <span class="em">16-bit</span> = 65,536 levels (CD &mdash; smooth)<br>
+        <span class="em">24-bit</span> = 16,777,216 levels (Hi-Res &mdash; nearly perfect)<br><br>
+        More levels = smoother sound = less "quantization noise".</p>
+      </div>
+      <div class="demo-visual">
+        <canvas id="bitDepthCanvas" width="440" height="260"></canvas>
+        <div class="demo-controls">
+          <button class="demo-btn" onclick="setBitDepth(0,this)" style="border-color:rgba(108,92,231,.5);color:#6c5ce7">&#9835; Original</button>
+          <button class="demo-btn" onclick="setBitDepth(3,this)">3-bit (8)</button>
+          <button class="demo-btn" onclick="setBitDepth(4,this)">4-bit (16)</button>
+          <button class="demo-btn active" onclick="setBitDepth(8,this)">8-bit (256)</button>
+          <button class="demo-btn" onclick="setBitDepth(16,this)">16-bit (65K)</button>
+          <button class="demo-btn" onclick="setBitDepth(24,this)">24-bit (16M)</button>
+        </div>
+        <div class="demo-label" id="bitDepthLabel">8-bit: 256 volume levels &mdash; visible staircase</div>
+      </div>
+    </div>
+
+    <!-- Demo 2: Sample Rate = Time Resolution -->
+    <div class="demo-card">
+      <div class="demo-text">
+        <h3>2. Sample Rate &mdash; Time Resolution</h3>
+        <p>A digital recorder takes <span class="em">"snapshots"</span> of sound many times per second.<br><br>
+        Like a camera's frame rate: more snapshots = smoother motion.<br>
+        <span class="em">44.1 kHz</span> (CD) = 44,100 snapshots/sec<br>
+        <span class="em">96 kHz</span> (Hi-Res) = 96,000 snapshots/sec<br>
+        <span class="em">192 kHz</span> = 192,000 snapshots/sec<br><br>
+        More snapshots capture <span class="em">transients</span> (sharp attacks like a drum hit) more precisely.</p>
+      </div>
+      <div class="demo-visual">
+        <canvas id="sampleRateCanvas" width="440" height="260"></canvas>
+        <div class="demo-controls">
+          <button class="demo-btn" onclick="setSampleRate(0,this)" style="border-color:rgba(108,92,231,.5);color:#6c5ce7">&#9835; Original</button>
+          <button class="demo-btn" onclick="setSampleRate(8,this)">8 samples</button>
+          <button class="demo-btn" onclick="setSampleRate(20,this)">20 samples</button>
+          <button class="demo-btn active" onclick="setSampleRate(44,this)">44 (CD)</button>
+          <button class="demo-btn" onclick="setSampleRate(96,this)">96 (Hi-Res)</button>
+          <button class="demo-btn" onclick="setSampleRate(192,this)">192 (Max)</button>
+        </div>
+        <div class="demo-label" id="sampleRateLabel">44 samples: CD quality &mdash; good approximation</div>
+      </div>
+    </div>
+
+    <!-- Demo 3: Dynamic Range Comparison -->
+    <div class="demo-card full-width">
+      <div>
+        <h3 style="font-size:20px;font-weight:700;margin-bottom:10px">3. Dynamic Range &mdash; Loud vs Quiet</h3>
+        <p style="color:var(--text-dim);font-size:14px;line-height:1.7;margin-bottom:16px">
+          <span class="em">Dynamic range</span> = the gap between the loudest and quietest sound you can record.
+          With low bit depth, quiet sounds disappear into digital noise. Hi-Res preserves the softest whisper next to the loudest crash.
+        </p>
+        <div class="compare-row">
+          <div class="compare-box">
+            <canvas id="dynRange8" width="420" height="160"></canvas>
+            <div class="compare-label" style="color:var(--sub-bass)">8-bit (48 dB range)</div>
+            <div class="compare-sub">Quiet details lost in noise floor &#128683;</div>
+          </div>
+          <div class="compare-box">
+            <canvas id="dynRange24" width="420" height="160"></canvas>
+            <div class="compare-label" style="color:#2ecc71">24-bit (144 dB range)</div>
+            <div class="compare-sub">Every detail preserved &#9989;</div>
+          </div>
+        </div>
+        <div class="demo-controls" style="margin-top:12px">
+          <button class="demo-btn active" onclick="animateDynRange()">&#9654; Animate</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="demo-card full-width" style="text-align:center;padding:20px">
+      <div>
+        <p style="font-size:15px;color:var(--text-dim);line-height:1.8">
+          A <span class="em">DAC</span> (Digital-to-Analog Converter) reconstructs the smooth wave from these digital snapshots.<br>
+          A <span class="em">headphone amplifier</span> drives your headphones with enough power to hear all the dynamic range.<br><br>
+          <strong style="color:var(--text);font-size:17px">Better recording = better reconstruction = closer to the original live sound.</strong>
+        </p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SLIDE 6: EQ Playground -->
+<div class="slide eq-slide" id="slide-6">
+  <h2 class="section-title">EQ Playground</h2>
+  <p class="instruction">Play sound, then drag sliders to shape the tone in real-time!</p>
+  <div class="eq-playground">
+    <canvas class="eq-visualizer" id="eqVisualizer"></canvas>
+    <div class="eq-play-controls">
+      <button class="eq-play-btn" id="eqPlayBtn" onclick="toggleEqSound()">&#9654; Play</button>
+      <button class="eq-source-btn active" onclick="setEqSource('piano',this)">&#127929; Piano</button>
+      <button class="eq-source-btn" onclick="setEqSource('strings',this)">&#127931; Strings</button>
+      <button class="eq-source-btn" onclick="setEqSource('pink',this)">Pink Noise</button>
+      <button class="eq-source-btn" onclick="setEqSource('sweep',this)">Sweep</button>
+    </div>
+    <div class="eq-sliders" id="eqSliders"></div>
+    <div class="eq-presets">
+      <button class="preset-btn" onclick="applyPreset('flat',this)">Flat</button>
+      <button class="preset-btn" onclick="applyPreset('bass-boost',this)">Bass Boost</button>
+      <button class="preset-btn" onclick="applyPreset('vocal',this)">Vocal Focus</button>
+      <button class="preset-btn" onclick="applyPreset('v-shape',this)">V-Shape</button>
+      <button class="preset-btn" onclick="applyPreset('warm',this)">Warm</button>
+      <button class="preset-btn" onclick="applyPreset('bright',this)">Bright</button>
+    </div>
+  </div>
+  <div class="eq-description" id="eqDesc"></div>
+</div>
+
+<!-- SLIDE 7: Vocabulary -->
+<div class="slide vocab-slide" id="slide-7">
+  <h2 class="section-title">Audio Vocabulary</h2>
+  <div class="vocab-list">
+    <div class="vocab-row"><div class="en">Frequency</div><div class="meaning">Vibrations per second (Hz)</div><div class="pron">/ˈfriːkwənsi/</div></div>
+    <div class="vocab-row"><div class="en">Fundamental</div><div class="meaning">The lowest (main) frequency of a note</div><div class="pron">/ˌfʌndəˈmentl/</div></div>
+    <div class="vocab-row"><div class="en">Harmonics</div><div class="meaning">Higher frequencies giving unique color</div><div class="pron">/hɑːrˈmɑːnɪks/</div></div>
+    <div class="vocab-row"><div class="en">Timbre</div><div class="meaning">Character of a sound (piano ≠ guitar)</div><div class="pron">/ˈtæmbər/</div></div>
+    <div class="vocab-row"><div class="en">Transient</div><div class="meaning">Sharp initial attack (drum hit)</div><div class="pron">/ˈtrænziənt/</div></div>
+    <div class="vocab-row"><div class="en">Sibilance</div><div class="meaning">Harsh "sss" sounds in vocals</div><div class="pron">/ˈsɪbɪləns/</div></div>
+    <div class="vocab-row"><div class="en">DAC</div><div class="meaning">Digital-to-Analog Converter</div><div class="pron">/dæk/</div></div>
+    <div class="vocab-row"><div class="en">Lossless</div><div class="meaning">100% original data (FLAC, ALAC)</div><div class="pron">/ˈlɒsləs/</div></div>
+    <div class="vocab-row"><div class="en">Soundstage</div><div class="meaning">3D space feeling in music</div><div class="pron">/ˈsaʊndsteɪdʒ/</div></div>
+    <div class="vocab-row"><div class="en">Ensemble</div><div class="meaning">A group of musicians playing together</div><div class="pron">/ɑːnˈsɑːmbl/</div></div>
+  </div>
+</div>
+
+<!-- SLIDE 8: Thanks -->
+<div class="slide thanks-slide" id="slide-8">
+  <div class="eq-bars" id="thanksBars"></div>
+  <h2>Thank You!</h2>
+  <p>Music is more than just notes &mdash;<br>it's vibrations that we feel.<br><br>Any questions?</p>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// AUDIO ENGINE
+// ═══════════════════════════════════════
+let audioCtx=null, masterGain=null, volume=0.3;
+function ensureAudioCtx(){
+  if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();masterGain=audioCtx.createGain();masterGain.gain.value=volume;masterGain.connect(audioCtx.destination)}
+  if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;
+}
+function setVolume(v){volume=v/100;if(masterGain)masterGain.gain.value=volume;document.getElementById('volIcon').innerHTML=v==0?'&#128263;':v<50?'&#128264;':'&#128266;'}
+function toggleMute(){const s=document.getElementById('volumeSlider');if(parseFloat(s.value)>0){s.dataset.prev=s.value;s.value=0}else{s.value=s.dataset.prev||30}setVolume(s.value)}
+
+// Soundfont cache
+const sfCache={},sfLoading={};
+async function loadSF(name){
+  if(sfCache[name])return sfCache[name];
+  if(sfLoading[name])return sfLoading[name];
+  sfLoading[name]=(async()=>{const ctx=ensureAudioCtx();const p=await Soundfont.instrument(ctx,name,{soundfont:'MusyngKite',gain:2.5});sfCache[name]=p;delete sfLoading[name];return p})();
+  return sfLoading[name];
+}
+async function sfPlay(sfName,note,btn,dur){
+  dur=dur||2;if(btn){btn.classList.add('playing');setTimeout(()=>btn.classList.remove('playing'),600)}
+  try{const p=await loadSF(sfName);p.play(note,ensureAudioCtx().currentTime,{duration:dur,gain:volume*8})}
+  catch(e){playSynthTone(noteToFreq(note),dur,'triangle')}
+}
+async function sfPlayChord(sfName,notes,dur){
+  dur=dur||2.5;try{const p=await loadSF(sfName);const ctx=ensureAudioCtx();notes.forEach((n,i)=>p.play(n,ctx.currentTime+i*.06,{duration:dur,gain:volume*6}))}catch(e){}
+}
+function noteToMidi(n){const m=n.match(/^([A-G])(#|b)?(\d+)$/);if(!m)return 60;const nm={C:0,D:2,E:4,F:5,G:7,A:9,B:11};let v=nm[m[1]]+(parseInt(m[3])+1)*12;if(m[2]==='#')v++;if(m[2]==='b')v--;return v}
+function noteToFreq(n){return 440*Math.pow(2,(noteToMidi(n)-69)/12)}
+function playSynthTone(freq,dur,wave){const ctx=ensureAudioCtx();const o=ctx.createOscillator(),g=ctx.createGain();o.type=wave||'sine';o.frequency.value=freq;const t=ctx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.05);g.gain.linearRampToValueAtTime(.3,t+.15);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+dur)}
+function playSweep(a,b,d){const ctx=ensureAudioCtx();const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';const t=ctx.currentTime;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.1);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+d)}
+
+// Drum synths
+function playKick(){const ctx=ensureAudioCtx(),t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(50,t+.12);g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+.6)}
+function playSnare(){const ctx=ensureAudioCtx(),t=ctx.currentTime;const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=200;g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+.3);const b=ctx.createBuffer(1,ctx.sampleRate*.15,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=ctx.createBufferSource();n.buffer=b;const ng=ctx.createGain(),f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=3000;ng.gain.setValueAtTime(.4,t);ng.gain.exponentialRampToValueAtTime(.001,t+.15);n.connect(f);f.connect(ng);ng.connect(masterGain);n.start(t);n.stop(t+.2)}
+function playHiHat(){const ctx=ensureAudioCtx(),t=ctx.currentTime;const b=ctx.createBuffer(1,ctx.sampleRate*.08,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=ctx.createBufferSource();n.buffer=b;const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);n.connect(f);f.connect(g);g.connect(masterGain);n.start(t);n.stop(t+.1)}
+function playRide(){const ctx=ensureAudioCtx(),t=ctx.currentTime;const b=ctx.createBuffer(1,ctx.sampleRate*.3,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=ctx.createBufferSource();n.buffer=b;const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=5000;f.Q.value=.5;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);n.connect(f);f.connect(g);g.connect(masterGain);n.start(t);n.stop(t+.35)}
+
+// ═══════════════════════════════════════
+// GENRE ENSEMBLE - REAL AUDIO PLAYBACK
+// ═══════════════════════════════════════
+let currentGenre='rock', genreAudioEl=null, genreSource=null, genreAnalyser=null, genreAnimFrame=null;
+
+// Genre definitions with real audio files + instrument breakdown
+const genres = {
+  rock: {
+    name: 'Rock Band',
+    audio: 'audio/rock.mp3',
+    title: 'Rock Instrumental',
+    source: 'Royalty-free',
+    desc: 'A rock band fills the <strong>entire frequency spectrum</strong>: kick drum thumps at 50-80 Hz (sub bass), bass guitar provides warmth at 80-300 Hz, electric guitar crunch lives in 1-5 kHz (midrange), and cymbals shimmer up to 15 kHz (brilliance). Together, every frequency band is covered.',
+    instruments: [
+      {emoji:'🎸',name:'Electric Guitar',sf:'distortion_guitar',note:'E4',chord:['E3','B3','E4','G4','B4'],low:82,high:5000,role:'Melody & power chords (mid + upper mid)'},
+      {emoji:'🎸',name:'Bass Guitar',sf:'electric_bass_finger',note:'E2',chord:['E2','B2','E3'],low:41,high:1000,role:'Foundation groove (bass + low mid)'},
+      {emoji:'🎹',name:'Keyboards',sf:'acoustic_grand_piano',note:'C4',chord:['C4','E4','G4','C5'],low:27,high:14000,role:'Harmony fill (full range)'},
+      {emoji:'🥁',name:'Drums',sf:null,low:30,high:15000,role:'Rhythm backbone (sub bass to brilliance)'},
+    ]
+  },
+  classical: {
+    name: 'Classical Orchestra',
+    audio: 'audio/classical.ogg',
+    title: 'Vivaldi &mdash; The Four Seasons: Spring, I. Allegro',
+    source: 'John Harrison (violin) &mdash; Public Domain',
+    desc: 'In an orchestra, strings (violin, viola, cello, bass) cover the widest range from 40 Hz to 10+ kHz. <strong>Violin</strong> carries melody in the upper midrange (1-4 kHz) where our ears are most sensitive. <strong>Cello</strong> provides rich warmth (65-500 Hz). Woodwinds like <strong>flute</strong> add sparkle above 2 kHz, and <strong>French horn</strong> fills the low-mid warmth.',
+    instruments: [
+      {emoji:'🎻',name:'Violin',sf:'violin',note:'A4',chord:['A4','E5','A5'],low:196,high:10000,role:'Melody (mid + upper mid + brilliance)'},
+      {emoji:'🎻',name:'Viola',sf:'viola',note:'D4',chord:['D4','A4','D5'],low:131,high:7000,role:'Inner harmony (low mid + mid)'},
+      {emoji:'🎻',name:'Cello',sf:'cello',note:'G3',chord:['G2','D3','G3'],low:65,high:7000,role:'Bass line & warmth (bass + low mid)'},
+      {emoji:'🪈',name:'Flute',sf:'flute',note:'C5',chord:['C5','E5','G5'],low:262,high:12000,role:'High melody & color (upper mid + brilliance)'},
+      {emoji:'🎵',name:'French Horn',sf:'french_horn',note:'F3',chord:['F3','A3','C4'],low:62,high:6000,role:'Warm sustained harmony (bass + mid)'},
+      {emoji:'🎵',name:'Oboe',sf:'oboe',note:'A4',chord:['Bb4','D5','F5'],low:233,high:10000,role:'Distinctive nasal color (mid + presence)'},
+    ]
+  },
+  jazz: {
+    name: 'Jazz Ensemble',
+    audio: 'audio/jazz.mp3',
+    title: "C'est Si Bon",
+    source: 'Jazz Audiophile Collection &mdash; Archive.org',
+    desc: 'Jazz is all about <strong>midrange clarity</strong>. The <strong>saxophone</strong> (200 Hz-8 kHz) and <strong>trumpet</strong> (165 Hz-10 kHz) carry the melody with rich harmonics. <strong>Piano</strong> provides jazz voicings across the full range. <strong>Walking bass</strong> (double bass) anchors the harmony at 40-500 Hz, while <strong>drums</strong> with ride cymbal create the swing feel from sub bass to brilliance.',
+    instruments: [
+      {emoji:'🎷',name:'Alto Saxophone',sf:'alto_sax',note:'D4',chord:['Db4','F4','Ab4'],low:139,high:8000,role:'Lead melody (low mid to presence)'},
+      {emoji:'🎺',name:'Trumpet',sf:'trumpet',note:'Bb4',chord:['C5','E5','G5'],low:165,high:10000,role:'Bright melody & fills (mid to brilliance)'},
+      {emoji:'🎹',name:'Piano',sf:'acoustic_grand_piano',note:'C4',chord:['D3','F3','A3','C4'],low:27,high:14000,role:'Jazz voicings & comping (full range)'},
+      {emoji:'🎸',name:'Double Bass',sf:'contrabass',note:'G2',chord:['G2','D3','G3'],low:41,high:5000,role:'Walking bass line (sub bass to mid)'},
+      {emoji:'🥁',name:'Drums',sf:null,low:30,high:15000,role:'Swing ride & brushes (full range)'},
+    ]
+  }
+};
+
+function selectGenre(g, btn) {
+  stopGenreAudio();
+  currentGenre = g;
+  document.querySelectorAll('.genre-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderGenre();
+  // Preload soundfont samples
+  genres[g].instruments.forEach(inst => { if(inst.sf) loadSF(inst.sf) });
+}
+
+function renderGenre() {
+  const g = genres[currentGenre];
+  document.getElementById('genreTitle').innerHTML = g.title + '<small>' + g.source + '</small>';
+  document.getElementById('genreDesc').innerHTML = g.desc;
+  document.getElementById('audioTime').textContent = '0:00 / 0:00';
+  document.getElementById('audioProgressFill').style.width = '0%';
+
+  // Instrument cards
+  const grid = document.getElementById('genreInstGrid');
+  grid.innerHTML = '';
+  g.instruments.forEach(inst => {
+    const card = document.createElement('div');
+    card.className = 'genre-inst-card';
+    card.innerHTML = `<div class="gi-emoji">${inst.emoji}</div><div class="gi-name">${inst.name}</div><div class="gi-freq">${formatFreq(inst.low)} &ndash; ${formatFreq(inst.high)}</div><div class="gi-role">${inst.role}</div>`;
+    card.onclick = () => playGenreInstrument(inst, card);
+    grid.appendChild(card);
+  });
+}
+
+function playGenreInstrument(inst, card) {
+  document.querySelectorAll('.genre-inst-card').forEach(c=>c.classList.remove('playing'));
+  card.classList.add('playing');
+  setTimeout(()=>card.classList.remove('playing'), 2000);
+
+  if(!inst.sf) { // drums
+    playKick(); setTimeout(playSnare, 250); setTimeout(playHiHat, 500); setTimeout(playRide, 750);
+    return;
+  }
+  if(inst.chord) sfPlayChord(inst.sf, inst.chord, 2);
+  else sfPlay(inst.sf, inst.note, null, 2);
+}
+
+// Real audio playback using decodeAudioData (works on file:// and http://)
+const audioBufferCache = {};
+let genreBufSource = null, genreStartTime = 0, genrePauseOffset = 0, genreDuration = 0, genreIsPlaying = false, genreProgressInterval = null;
+
+async function loadAudioBuffer(url) {
+  if (audioBufferCache[url]) return audioBufferCache[url];
+  const ctx = ensureAudioCtx();
+  const response = await fetch(url);
+  const arrayBuffer = await response.arrayBuffer();
+  const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+  audioBufferCache[url] = audioBuffer;
+  return audioBuffer;
+}
+
+async function toggleGenreAudio() {
+  if (genreIsPlaying) { stopGenreAudio(); return; }
+
+  const g = genres[currentGenre];
+  const ctx = ensureAudioCtx();
+  const btn = document.getElementById('ensembleBtn');
+
+  // Show loading
+  btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border:2px solid white;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;display:inline-block"></span> Loading...';
+
+  try {
+    const buffer = await loadAudioBuffer(g.audio);
+    genreDuration = buffer.duration;
+
+    // Create nodes
+    genreBufSource = ctx.createBufferSource();
+    genreBufSource.buffer = buffer;
+
+    genreAnalyser = ctx.createAnalyser();
+    genreAnalyser.fftSize = 2048;
+
+    genreBufSource.connect(genreAnalyser);
+    genreAnalyser.connect(masterGain);
+
+    genreBufSource.start(0, genrePauseOffset);
+    genreStartTime = ctx.currentTime - genrePauseOffset;
+    genreIsPlaying = true;
+
+    genreBufSource.onended = () => {
+      if (genreIsPlaying) stopGenreAudio();
+    };
+
+    btn.textContent = '⏹ Stop';
+    btn.classList.add('playing');
+
+    // Progress update
+    genreProgressInterval = setInterval(() => {
+      if (!genreIsPlaying) return;
+      const cur = ensureAudioCtx().currentTime - genreStartTime;
+      const pct = genreDuration ? (cur / genreDuration) * 100 : 0;
+      document.getElementById('audioProgressFill').style.width = Math.min(pct, 100) + '%';
+      document.getElementById('audioTime').textContent = fmtTime(cur) + ' / ' + fmtTime(genreDuration);
+    }, 200);
+
+    drawGenreSpectrum();
+  } catch(e) {
+    console.error('Audio load error:', e);
+    btn.textContent = '▶ Play';
+    alert('Could not load audio. Try running a local server:\npython3 -m http.server 8000');
+  }
+}
+
+function stopGenreAudio() {
+  genreIsPlaying = false;
+  genrePauseOffset = 0;
+  if (genreBufSource) { try { genreBufSource.stop(); } catch(e){} }
+  genreBufSource = null;
+  if (genreAnalyser) { try { genreAnalyser.disconnect(); } catch(e){} }
+  genreAnalyser = null;
+  if (genreProgressInterval) clearInterval(genreProgressInterval);
+  if (genreAnimFrame) cancelAnimationFrame(genreAnimFrame);
+  document.getElementById('ensembleBtn').textContent = '▶ Play';
+  document.getElementById('ensembleBtn').classList.remove('playing');
+  document.getElementById('audioProgressFill').style.width = '0%';
+  document.getElementById('audioTime').textContent = '0:00 / 0:00';
+}
+
+function seekAudio(e) {
+  if (!genreDuration) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  genrePauseOffset = pct * genreDuration;
+  if (genreIsPlaying) {
+    // Restart from new position
+    genreIsPlaying = false;
+    if (genreBufSource) { try { genreBufSource.stop(); } catch(e){} }
+    genreBufSource = null;
+    genreIsPlaying = false;
+    toggleGenreAudio();
+  }
+}
+
+function fmtTime(s) {
+  if(!s||isNaN(s)) return '0:00';
+  const m=Math.floor(s/60), sec=Math.floor(s%60);
+  return m+':'+(sec<10?'0':'')+sec;
+}
+
+function drawGenreSpectrum() {
+  if(!genreAnalyser) return;
+  const canvas = document.getElementById('genreSpectrum');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.offsetWidth;
+  const h = canvas.height = canvas.offsetHeight;
+  const data = new Uint8Array(genreAnalyser.frequencyBinCount);
+  genreAnalyser.getByteFrequencyData(data);
+
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, w, h);
+
+  const barCount = 80;
+  const barW = w / barCount;
+  const colors = ['#e74c3c','#e67e22','#f1c40f','#2ecc71','#00cec9','#0984e3','#6c5ce7'];
+
+  for (let i = 0; i < barCount; i++) {
+    const idx = Math.floor(Math.pow(i / barCount, 2) * data.length);
+    const val = data[idx] / 255;
+    const barH = val * h * 0.95;
+    const ci = Math.floor((i / barCount) * colors.length);
+    // Bar
+    ctx.fillStyle = colors[ci];
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(i * barW + 1, h - barH, barW - 2, barH);
+    // Glow
+    ctx.globalAlpha = 0.2;
+    ctx.fillRect(i * barW, h - barH - 6, barW, barH + 6);
+  }
+
+  // Frequency labels overlay
+  ctx.globalAlpha = 0.4;
+  ctx.fillStyle = '#fff';
+  ctx.font = '10px Inter, sans-serif';
+  const labels = [['Sub Bass',0.04],['Bass',0.12],['Low Mid',0.22],['Mid',0.38],['Upper Mid',0.55],['Presence',0.68],['Brilliance',0.85]];
+  labels.forEach(([label, pos]) => {
+    ctx.fillText(label, pos * w, 14);
+  });
+
+  ctx.globalAlpha = 1;
+  genreAnimFrame = requestAnimationFrame(drawGenreSpectrum);
+}
+
+// ═══════════════════════════════════════
+// INSTRUMENT EXPLORER DATA
+// ═══════════════════════════════════════
+const sfMap = {
+  'Violin':{sf:'violin',notes:['G3','D4','A4','E5'],ch:['A4','E5','A5']},'Viola':{sf:'viola',notes:['C3','G3','D4','A4'],ch:['D4','A4','D5']},'Cello':{sf:'cello',notes:['C2','G2','D3','A3'],ch:['G2','D3','G3']},'Double Bass':{sf:'contrabass',notes:['E1','A1','D2','G2'],ch:['G2','D3','G3']},'Acoustic Guitar':{sf:'acoustic_guitar_nylon',notes:['E3','A3','D4','G4','B4','E5'],ch:['E3','B3','E4','G4','B4','E5']},'Electric Guitar':{sf:'electric_guitar_clean',notes:['E3','A3','D4','G4','B4'],ch:['E3','B3','E4','G4','B4']},'Harp':{sf:'orchestral_harp',notes:['C3','E3','G3','C4','E4','G4','C5'],ch:['C3','E3','G3','C4','E4','G4','C5']},'Piano':{sf:'acoustic_grand_piano',notes:['C2','C3','C4','C5','C6'],ch:['C4','E4','G4','C5']},'Organ':{sf:'church_organ',notes:['C2','C3','C4','G4'],ch:['C3','E3','G3','C4']},'Flute':{sf:'flute',notes:['C4','G4','C5','G5','C6'],ch:['C5','E5','G5']},'Clarinet':{sf:'clarinet',notes:['E3','B3','E4','B4','E5'],ch:['E4','G4','B4']},'Saxophone':{sf:'alto_sax',notes:['Db3','Ab3','Db4','Ab4'],ch:['Db4','F4','Ab4']},'Oboe':{sf:'oboe',notes:['Bb3','F4','Bb4','D5'],ch:['Bb4','D5','F5']},'Bassoon':{sf:'bassoon',notes:['Bb1','F2','Bb2','F3'],ch:['Bb2','D3','F3']},'Trumpet':{sf:'trumpet',notes:['C4','G4','C5','G5'],ch:['C5','E5','G5']},'French Horn':{sf:'french_horn',notes:['F2','C3','F3','C4'],ch:['F3','A3','C4']},'Trombone':{sf:'trombone',notes:['Bb1','F2','Bb2','F3'],ch:['Bb2','D3','F3']},'Tuba':{sf:'tuba',notes:['Bb1','F2','Bb2','F3'],ch:['Bb1','D2','F2']},'Timpani':{sf:'timpani',notes:['D2','G2','C3','F3'],ch:['C3','G3']},'Bass (Male)':{sf:'choir_aahs',notes:['E2','A2','D3'],ch:['E2','B2','E3']},'Tenor (Male)':{sf:'choir_aahs',notes:['C3','G3','C4'],ch:['C4','E4','G4']},'Alto (Female)':{sf:'voice_oohs',notes:['F3','C4','F4'],ch:['F4','A4','C5']},'Soprano (Female)':{sf:'voice_oohs',notes:['C4','G4','C5','C6'],ch:['C5','E5','G5']}
+};
+
+const instruments = {
+  'Strings':[
+    {name:'Violin',emoji:'🎻',low:196,high:10000,color:'#e74c3c',desc:'Widest range of string family. Warmth 200-1000 Hz, brilliance above 3 kHz.',vocab:[['string','현'],['bow','활'],['vibrato','비브라토']]},
+    {name:'Viola',emoji:'🎻',low:131,high:7000,color:'#d63031',desc:'Between violin and cello. Warm, dark tone.',vocab:[['register','음역'],['dark tone','어두운 음색']]},
+    {name:'Cello',emoji:'🎻',low:65,high:7000,color:'#c0392b',desc:'Bass to upper-mid. Deep resonant power.',vocab:[['resonate','공명하다'],['deep','깊은']]},
+    {name:'Double Bass',emoji:'🎸',low:41,high:5000,color:'#b71540',desc:'Lowest string. E1 (41 Hz) - feel in your chest.',vocab:[['orchestra','오케스트라'],['pluck','뜯다']]},
+    {name:'Acoustic Guitar',emoji:'🎸',low:82,high:12000,color:'#e17055',desc:'Wide range. Body 100-300 Hz, brightness above 10 kHz.',vocab:[['resonance','공명'],['pick','피크']]},
+    {name:'Electric Guitar',emoji:'🎸',low:82,high:5000,color:'#fab1a0',desc:'Crunch and distortion in 1-5 kHz.',vocab:[['distortion','디스토션'],['pickup','픽업']]},
+    {name:'Harp',emoji:'🪕',low:33,high:12000,color:'#ff7675',desc:'Nearly full piano range. Shimmer above 5 kHz.',vocab:[['shimmer','반짝이다'],['pedal','페달']]},
+  ],
+  'Keyboards':[
+    {name:'Piano',emoji:'🎹',low:27,high:14000,color:'#00b894',desc:'Widest range instrument: A0 (27.5 Hz) to harmonics above 14 kHz.',vocab:[['hammer','해머'],['octave','옥타브']]},
+    {name:'Organ',emoji:'🎹',low:16,high:8000,color:'#00cec9',desc:'Pipe organ goes below human hearing! 32-foot pipe: ~16 Hz.',vocab:[['pipe','파이프'],['pedal board','페달 건반']]},
+  ],
+  'Woodwinds':[
+    {name:'Flute',emoji:'🪈',low:262,high:12000,color:'#0984e3',desc:'Pure sound. Fundamental at middle C.',vocab:[['breathy','숨소리가 섞인'],['pure tone','순수한 음']]},
+    {name:'Clarinet',emoji:'🎵',low:165,high:10000,color:'#74b9ff',desc:'ODD harmonics only = "woody" sound.',vocab:[['reed','리드'],['woody','나무같은']]},
+    {name:'Saxophone',emoji:'🎷',low:139,high:8000,color:'#a29bfe',desc:'Warm body + bright overtones. Jazz essential.',vocab:[['overtone','배음'],['mouthpiece','마우스피스']]},
+    {name:'Oboe',emoji:'🎵',low:233,high:10000,color:'#6c5ce7',desc:'Nasal quality. Orchestra tunes to oboe A4.',vocab:[['nasal','코소리의'],['double reed','더블리드']]},
+    {name:'Bassoon',emoji:'🎵',low:58,high:7000,color:'#5f27cd',desc:'Bass of woodwinds. Rich, dark.',vocab:[['bass voice','저음'],['buzz','윙윙거림']]},
+  ],
+  'Brass':[
+    {name:'Trumpet',emoji:'🎺',low:165,high:10000,color:'#fdcb6e',desc:'Bright, powerful blare in 1-5 kHz.',vocab:[['mute','약음기'],['blare','울려퍼지다']]},
+    {name:'French Horn',emoji:'🎵',low:62,high:6000,color:'#ffeaa7',desc:'Warm, mellow. Bell backward.',vocab:[['mellow','부드러운'],['bell','벨']]},
+    {name:'Trombone',emoji:'🎵',low:58,high:8000,color:'#f9ca24',desc:'Slide not valves. Rich bass to bright top.',vocab:[['slide','슬라이드'],['valve','밸브']]},
+    {name:'Tuba',emoji:'🎵',low:29,high:4000,color:'#f0932b',desc:'Lowest brass. Down to Bb0 (29 Hz).',vocab:[['fundamental','기본음'],['mouthpiece','마우스피스']]},
+  ],
+  'Percussion':[
+    {name:'Kick Drum',emoji:'🥁',low:30,high:8000,color:'#e74c3c',desc:'Thump 50-80 Hz, beater click 2-8 kHz.',vocab:[['beater','비터'],['thump','쿵']]},
+    {name:'Snare Drum',emoji:'🥁',low:100,high:10000,color:'#e67e22',desc:'Body 100-300 Hz, crack 2-10 kHz.',vocab:[['snare wire','스네어 와이어'],['crack','딱']]},
+    {name:'Hi-Hat',emoji:'🥁',low:300,high:15000,color:'#f1c40f',desc:'High frequencies. Closed to 10 kHz, open to 15 kHz.',vocab:[['closed','닫힌'],['open','열린']]},
+    {name:'Cymbals',emoji:'🥁',low:200,high:17000,color:'#2ecc71',desc:'Highest in orchestra. Above 17 kHz!',vocab:[['crash','크래시'],['ride','라이드']]},
+    {name:'Timpani',emoji:'🥁',low:73,high:4000,color:'#00cec9',desc:'Deep resonant boom 80-300 Hz.',vocab:[['mallet','말렛'],['tuning','조율']]},
+  ],
+  'Voice':[
+    {name:'Bass (Male)',emoji:'🎤',low:80,high:7000,color:'#b71540',desc:'E2-E4. Rich harmonics 200-1000 Hz.',vocab:[['chest voice','흉성']]},
+    {name:'Tenor (Male)',emoji:'🎤',low:130,high:8000,color:'#e74c3c',desc:'C3-C5. Ring at 2.5-3 kHz.',vocab:[['formant','포먼트']]},
+    {name:'Alto (Female)',emoji:'🎤',low:175,high:10000,color:'#e67e22',desc:'Lowest female. F3-F5. Warm 200-800 Hz.',vocab:[['head voice','두성']]},
+    {name:'Soprano (Female)',emoji:'🎤',low:262,high:12000,color:'#f1c40f',desc:'C4-C6. Fundamental itself above 1 kHz!',vocab:[['vibrato','비브라토']]},
+  ],
+};
+
+const drumFns={
+  'Kick Drum':playKick,'Snare Drum':playSnare,'Hi-Hat':playHiHat,'Cymbals':()=>{playRide()},'Timpani':null
+};
+
+function playInstrument(name){
+  if(drumFns[name]){drumFns[name]();return}
+  const m=sfMap[name];if(!m||!m.sf)return;
+  const mid=m.notes[Math.floor(m.notes.length/2)];sfPlay(m.sf,mid,null,2);
+}
+
+// ═══════════════════════════════════════
+// EQ ENGINE
+// ═══════════════════════════════════════
+let eqFilters=[],eqPlaying=false,eqSourceType='piano',eqAnalyser=null,eqAnimFrame=null,eqNodes=[];
+const eqFreqValues=[32,64,125,250,500,1000,2000,4000,8000,16000];
+
+function createEqChain(){const ctx=ensureAudioCtx();eqFilters=eqFreqValues.map(f=>{const fl=ctx.createBiquadFilter();fl.type='peaking';fl.frequency.value=f;fl.Q.value=1.4;fl.gain.value=0;return fl});for(let i=0;i<eqFilters.length-1;i++)eqFilters[i].connect(eqFilters[i+1]);eqAnalyser=ctx.createAnalyser();eqAnalyser.fftSize=2048;eqFilters[eqFilters.length-1].connect(eqAnalyser);eqAnalyser.connect(masterGain)}
+function createPinkNoise(){const ctx=ensureAudioCtx(),sz=ctx.sampleRate*4,buf=ctx.createBuffer(1,sz,ctx.sampleRate),d=buf.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<sz;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.310486;b4=.55*b4+w*.532952;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.05;b6=w*.115926}const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;return s}
+
+async function toggleEqSound(){
+  const btn=document.getElementById('eqPlayBtn');if(eqPlaying){stopEqSound();return}
+  const ctx=ensureAudioCtx();if(!eqFilters.length)createEqChain();
+  eqFreqValues.forEach((_,i)=>{eqFilters[i].gain.value=parseFloat(document.getElementById('eq-slider-'+i).value)});
+  eqPlaying=true;
+
+  if(eqSourceType==='piano'||eqSourceType==='strings'){
+    // Load soundfont but route through EQ chain instead of default destination
+    const sfName=eqSourceType==='piano'?'acoustic_grand_piano':'string_ensemble_1';
+    // Load with custom destination: connect to eqFilters[0] instead of ctx.destination
+    const eqInput = eqFilters[0];
+    const p = await Soundfont.instrument(ctx, sfName, {
+      soundfont: 'MusyngKite',
+      gain: 2.5,
+      destination: eqInput  // route audio into EQ chain!
+    });
+    const notes=eqSourceType==='piano'?['C3','E3','G3','C4','E4']:['C3','G3','C4','E4'];
+    function loop(){
+      if(!eqPlaying)return;
+      notes.forEach((n,i)=>p.play(n,ctx.currentTime+i*.05,{duration:3.5,gain:volume*6}));
+      eqNodes.push(setTimeout(loop,3800));
+    }
+    loop();
+  }else if(eqSourceType==='sweep'){
+    const o=ctx.createOscillator(),lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.type='sawtooth';lfo.frequency.value=.15;lg.gain.value=6000;lfo.connect(lg);lg.connect(o.frequency);o.frequency.value=3000;o.connect(eqFilters[0]);o.start();lfo.start();eqNodes=[o,lfo];
+  }else{const s=createPinkNoise();s.connect(eqFilters[0]);s.start();eqNodes=[s]}
+  btn.textContent='⏹ Stop';btn.classList.add('playing');drawEqVis();
+}
+function stopEqSound(){eqPlaying=false;eqNodes.forEach(n=>{try{typeof n==='number'?clearTimeout(n):n.stop()}catch(e){}});eqNodes=[];document.getElementById('eqPlayBtn').textContent='▶ Play';document.getElementById('eqPlayBtn').classList.remove('playing');if(eqAnimFrame)cancelAnimationFrame(eqAnimFrame);eqFilters=[]}
+function setEqSource(t,b){eqSourceType=t;document.querySelectorAll('.eq-source-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(eqPlaying){stopEqSound();setTimeout(toggleEqSound,150)}}
+function drawEqVis(){if(!eqAnalyser||!eqPlaying)return;const c=document.getElementById('eqVisualizer'),ctx=c.getContext('2d'),w=c.width=c.offsetWidth,h=c.height=c.offsetHeight,d=new Uint8Array(eqAnalyser.frequencyBinCount);eqAnalyser.getByteFrequencyData(d);ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,w,h);const bc=64,bw=w/bc,cols=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#00cec9','#0984e3','#6c5ce7'];for(let i=0;i<bc;i++){const idx=Math.floor(Math.pow(i/bc,2)*d.length),v=d[idx]/255,bh=v*h*.9;ctx.fillStyle=cols[Math.floor(i/bc*cols.length)];ctx.globalAlpha=.8;ctx.fillRect(i*bw+1,h-bh,bw-2,bh);ctx.globalAlpha=.2;ctx.fillRect(i*bw+1,h-bh-4,bw-2,bh+4)}ctx.globalAlpha=1;eqAnimFrame=requestAnimationFrame(drawEqVis)}
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+let currentSlide=0;const slides=document.querySelectorAll('.slide'),totalSlides=slides.length;
+function initDots(){const c=document.getElementById('dots');for(let i=0;i<totalSlides;i++){const d=document.createElement('div');d.className='dot'+(i===0?' active':'');d.onclick=()=>goToSlide(i);c.appendChild(d)}}
+function goToSlide(n){if(currentSlide===4)stopGenreAudio();if(currentSlide===6&&eqPlaying)stopEqSound();slides[currentSlide].classList.remove('active');currentSlide=n;slides[currentSlide].classList.add('active');document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===currentSlide));document.getElementById('prevBtn').disabled=currentSlide===0;document.getElementById('nextBtn').disabled=currentSlide===totalSlides-1}
+function changeSlide(dir){const n=currentSlide+dir;if(n>=0&&n<totalSlides)goToSlide(n)}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||(e.key===' '&&!e.target.closest('input'))){e.preventDefault();changeSlide(1)}if(e.key==='ArrowLeft'){e.preventDefault();changeSlide(-1)}});
+
+// ═══════════════════════════════════════
+// WAVE DEMO
+// ═══════════════════════════════════════
+let waveFreq=440;
+function drawWave(){const c=document.getElementById('waveCanvas');if(!c)return;const ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,w,h);const cy=Math.max(2,Math.min(40,waveFreq/50)),t=Date.now()/1000;ctx.strokeStyle='rgba(108,92,231,.3)';ctx.lineWidth=8;ctx.beginPath();for(let x=0;x<w;x++){const y=h/2+Math.sin(x/w*cy*Math.PI*2-t*4)*(h*.35);x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();ctx.strokeStyle='#6c5ce7';ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<w;x++){const y=h/2+Math.sin(x/w*cy*Math.PI*2-t*4)*(h*.35);x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();requestAnimationFrame(drawWave)}
+function setWaveFreq(f,btn){waveFreq=f;document.getElementById('freqDisplay').textContent=f>=1000?(f/1000)+' kHz':f+' Hz';document.querySelectorAll('.wave-btn').forEach(b=>{b.classList.remove('active','playing')});btn.classList.add('active','playing');playSynthTone(f,2,'sine');setTimeout(()=>btn.classList.remove('playing'),2000)}
+
+async function initMiniPiano(){
+  const c=document.getElementById('miniPiano');
+  const notes=[{n:'C4',b:false},{n:'C#4',b:true},{n:'D4',b:false},{n:'D#4',b:true},{n:'E4',b:false},{n:'F4',b:false},{n:'F#4',b:true},{n:'G4',b:false},{n:'G#4',b:true},{n:'A4',b:false},{n:'A#4',b:true},{n:'B4',b:false},{n:'C5',b:false}];
+  loadSF('acoustic_grand_piano');
+  notes.forEach(nt=>{const k=document.createElement('div');k.className='piano-key '+(nt.b?'black':'white');k.textContent=nt.b?'':nt.n.replace(/\d/,'');k.onmousedown=e=>{e.preventDefault();k.classList.add('playing');sfPlay('acoustic_grand_piano',nt.n,null,1.5);setTimeout(()=>k.classList.remove('playing'),400)};c.appendChild(k)});
+}
+
+// ═══════════════════════════════════════
+// FREQUENCY BANDS
+// ═══════════════════════════════════════
+function showBand(i){document.querySelectorAll('.band-detail').forEach(d=>d.classList.remove('active'));document.querySelectorAll('.band').forEach(b=>b.classList.remove('active'));document.getElementById('band-'+i).classList.add('active');document.querySelectorAll('.band')[i].classList.add('active');sfPlay('acoustic_grand_piano',['C1','C2','C3','C4','C5','C6','C7'][i],null,2)}
+
+// ═══════════════════════════════════════
+// INSTRUMENT EXPLORER
+// ═══════════════════════════════════════
+function freqToPercent(f){return((Math.log10(f)-Math.log10(20))/(Math.log10(20000)-Math.log10(20)))*100}
+function formatFreq(f){return f>=1000?(f/1000)+' kHz':f+' Hz'}
+
+function initInstruments(){
+  const c=document.getElementById('instCategories');
+  Object.keys(instruments).forEach((cat,i)=>{const b=document.createElement('button');b.className='cat-btn'+(i===0?' active':'');b.textContent=cat;b.onclick=()=>selectCategory(cat,b);c.appendChild(b)});
+  selectCategory('Strings',c.querySelector('.cat-btn'));
+}
+
+async function selectCategory(cat,btn){
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  const grid=document.getElementById('instGrid'),track=document.getElementById('rulerTrack');
+  track.querySelectorAll('.instrument-range').forEach(e=>e.remove());grid.innerHTML='';
+  document.getElementById('instInfo').classList.remove('active');
+  const st=document.getElementById('sfLoadStatus');st.innerHTML='<span class="loading-badge"><span class="spinner"></span>Loading...</span>';
+  const sfs=new Set();instruments[cat].forEach(inst=>{const m=sfMap[inst.name];if(m&&m.sf)sfs.add(m.sf)});
+  Promise.all([...sfs].map(s=>loadSF(s))).then(()=>{st.innerHTML='';});
+  instruments[cat].forEach((inst,i)=>{
+    const card=document.createElement('div');card.className='inst-card';
+    card.innerHTML=`<span class="play-icon">&#128266;</span><div class="emoji">${inst.emoji}</div><div class="name">${inst.name}</div><div class="freq">${formatFreq(inst.low)}&ndash;${formatFreq(inst.high)}</div>`;
+    card.onclick=()=>selectInstrument(inst,i,card);grid.appendChild(card);
+    const l=freqToPercent(inst.low),r=freqToPercent(inst.high);
+    const rng=document.createElement('div');rng.className='instrument-range';rng.style.left=l+'%';rng.style.width=Math.max(r-l,3)+'%';rng.style.background=inst.color;rng.textContent=inst.name;rng.dataset.index=i;rng.onclick=()=>selectInstrument(inst,i,grid.children[i]);track.appendChild(rng);
+  });
+}
+
+function selectInstrument(inst,idx,card){
+  document.querySelectorAll('.inst-card').forEach(c=>{c.classList.remove('selected','playing')});
+  document.querySelectorAll('.instrument-range').forEach(r=>r.classList.remove('selected'));
+  card.classList.add('selected','playing');
+  document.querySelector(`.instrument-range[data-index="${idx}"]`).classList.add('selected');
+  setTimeout(()=>card.classList.remove('playing'),2000);
+  playInstrument(inst.name);
+  const info=document.getElementById('instInfo'),m=sfMap[inst.name];
+  let nb='';
+  if(m&&m.notes){nb='<div class="note-buttons">'+m.notes.map(n=>`<button class="note-btn" onmousedown="sfPlayNote('${inst.name}','${n}',this)">${n}</button>`).join('')+`<button class="note-btn" style="background:var(--accent);color:white;border-color:var(--accent)" onmousedown="sfPlayChord('${m.sf}',[${m.ch.map(c=>"'"+c+"'").join(',')}],2)">&#127926; Chord</button></div>`}
+  else if(drumFns[inst.name]){nb='<div class="note-buttons"><button class="note-btn" onmousedown="playInstrument(\''+inst.name+'\')">&#129345; Hit!</button></div>'}
+  let voc='';if(inst.vocab&&inst.vocab.length)voc=`<div class="vocab"><h4>Vocabulary</h4>${inst.vocab.map(v=>`<span class="vocab-item">${v[0]} <span class="kr">${v[1]}</span></span>`).join('')}</div>`;
+  info.innerHTML=`<h3>${inst.emoji} ${inst.name}</h3><div class="freq-range">${formatFreq(inst.low)} &ndash; ${formatFreq(inst.high)}</div><div class="desc">${inst.desc}</div>${nb}${voc}`;info.classList.add('active');
+}
+async function sfPlayNote(name,note,btn){const m=sfMap[name];if(!m||!m.sf)return;btn.classList.add('playing');await sfPlay(m.sf,note,null,2);setTimeout(()=>btn.classList.remove('playing'),500)}
+
+// ═══════════════════════════════════════
+// AUDIO QUALITY VISUALIZATIONS
+// ═══════════════════════════════════════
+let currentBitDepth = 8, currentSampleCount = 44, dynAnimFrame = null;
+
+// Complex wave function (simulates real audio - not just a simple sine)
+function complexWave(x) {
+  return 0.6 * Math.sin(x * 2) + 0.25 * Math.sin(x * 5 + 0.5) + 0.15 * Math.sin(x * 11 + 1.2);
+}
+
+// === Bit Depth Demo ===
+function setBitDepth(bits, btn) {
+  currentBitDepth = bits;
+  document.getElementById('bitDepthCanvas').closest('.demo-visual').querySelectorAll('.demo-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const labels = {0:'Original: the real smooth analog wave — no digital processing', 3:'3-bit: 8 levels — extreme staircase!', 4:'4-bit: 16 levels — very noticeable steps', 8:'8-bit: 256 levels — visible staircase', 16:'16-bit: 65,536 levels (CD) — smooth!', 24:'24-bit: 16.7M levels (Hi-Res) — perfect'};
+  document.getElementById('bitDepthLabel').innerHTML = labels[bits] || '';
+  drawBitDepth();
+}
+
+function drawBitDepth() {
+  const canvas = document.getElementById('bitDepthCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const pad = 30;
+
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, W, H);
+
+  const drawW = W - pad * 2, drawH = H - pad * 2;
+
+  // Original mode: draw only the smooth wave prominently
+  if (currentBitDepth === 0) {
+    ctx.strokeStyle = '#6c5ce7';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#6c5ce7';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    for (let px = 0; px <= drawW; px++) {
+      const t = (px / drawW) * Math.PI * 4;
+      const v = complexWave(t);
+      const x = pad + px, y = pad + drawH / 2 - v * (drawH / 2) * 0.85;
+      px === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#6c5ce7';
+    ctx.font = '12px Inter, sans-serif';
+    ctx.fillText('This is the original analog sound — perfectly smooth', pad, pad - 8);
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.font = '11px Inter, sans-serif';
+    ctx.fillText('Digital recording tries to approximate this wave using fixed levels →', pad, H - 10);
+    return;
+  }
+
+  const levels = Math.pow(2, currentBitDepth);
+
+  // Draw original smooth wave (ghost)
+  ctx.strokeStyle = 'rgba(108,92,231,0.2)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let px = 0; px <= drawW; px++) {
+    const t = (px / drawW) * Math.PI * 4;
+    const v = complexWave(t);
+    const x = pad + px;
+    const y = pad + drawH / 2 - v * (drawH / 2) * 0.85;
+    px === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Draw quantized staircase
+  const steps = Math.min(levels, 400);
+  const stepW = drawW / steps;
+
+  // Quantization grid lines (only for low bit depths)
+  if (currentBitDepth <= 8) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    const gridLevels = Math.min(levels, 64);
+    for (let i = 0; i <= gridLevels; i++) {
+      const y = pad + (i / gridLevels) * drawH;
+      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+    }
+  }
+
+  // Draw quantized wave
+  ctx.strokeStyle = currentBitDepth <= 4 ? '#e74c3c' : currentBitDepth <= 8 ? '#e67e22' : currentBitDepth <= 16 ? '#2ecc71' : '#00cec9';
+  ctx.lineWidth = currentBitDepth <= 8 ? 3 : 2;
+  ctx.beginPath();
+
+  const numSamples = Math.min(drawW, currentBitDepth <= 4 ? 60 : currentBitDepth <= 8 ? 200 : drawW);
+
+  for (let i = 0; i <= numSamples; i++) {
+    const px = (i / numSamples) * drawW;
+    const t = (px / drawW) * Math.PI * 4;
+    const v = complexWave(t);
+
+    // Quantize
+    const quantized = Math.round((v + 1) / 2 * (levels - 1)) / (levels - 1) * 2 - 1;
+    const x = pad + px;
+    const y = pad + drawH / 2 - quantized * (drawH / 2) * 0.85;
+
+    if (currentBitDepth <= 8) {
+      // Draw as staircase
+      if (i === 0) ctx.moveTo(x, y);
+      else { ctx.lineTo(x, y); }
+      // Horizontal step
+      if (i < numSamples) {
+        const nextPx = ((i + 1) / numSamples) * drawW;
+        ctx.lineTo(pad + nextPx, y);
+      }
+    } else {
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+  }
+  ctx.stroke();
+
+  // Error shading (difference between original and quantized)
+  if (currentBitDepth <= 8) {
+    ctx.fillStyle = 'rgba(231,76,60,0.15)';
+    for (let i = 0; i < numSamples; i++) {
+      const px = (i / numSamples) * drawW;
+      const t = (px / drawW) * Math.PI * 4;
+      const v = complexWave(t);
+      const quantized = Math.round((v + 1) / 2 * (levels - 1)) / (levels - 1) * 2 - 1;
+      const yOrig = pad + drawH / 2 - v * (drawH / 2) * 0.85;
+      const yQuant = pad + drawH / 2 - quantized * (drawH / 2) * 0.85;
+      const nextPx = ((i + 1) / numSamples) * drawW;
+      const w = nextPx - px;
+      const errH = yOrig - yQuant;
+      ctx.fillRect(pad + px, Math.min(yOrig, yQuant), w, Math.abs(errH));
+    }
+  }
+
+  // Labels
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '11px Inter, sans-serif';
+  ctx.fillText('Original (smooth)', pad, pad - 8);
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.fillText('Digital (' + currentBitDepth + '-bit)', pad + 140, pad - 8);
+  if (currentBitDepth <= 8) {
+    ctx.fillStyle = 'rgba(231,76,60,0.6)';
+    ctx.fillText('← Error (quantization noise)', pad + 280, pad - 8);
+  }
+}
+
+// === Sample Rate Demo ===
+function setSampleRate(count, btn) {
+  currentSampleCount = count;
+  document.getElementById('sampleRateCanvas').closest('.demo-visual').querySelectorAll('.demo-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const labels = {0:'Original: continuous analog wave — infinite "samples"', 8:'8 samples: terrible — misses most of the wave', 20:'20 samples: poor — shape is rough', 44:'44 samples (CD): good approximation', 96:'96 samples (Hi-Res): very accurate', 192:'192 samples: nearly perfect reconstruction'};
+  document.getElementById('sampleRateLabel').innerHTML = labels[count] || '';
+  drawSampleRate();
+}
+
+function drawSampleRate() {
+  const canvas = document.getElementById('sampleRateCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const pad = 30, drawW = W - pad * 2, drawH = H - pad * 2;
+
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, W, H);
+
+  // Original mode
+  if (currentSampleCount === 0) {
+    ctx.strokeStyle = '#6c5ce7';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#6c5ce7';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    for (let px = 0; px <= drawW; px++) {
+      const t = (px / drawW) * Math.PI * 4;
+      const v = complexWave(t);
+      const x = pad + px, y = pad + drawH / 2 - v * (drawH / 2) * 0.85;
+      px === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#6c5ce7';
+    ctx.font = '12px Inter, sans-serif';
+    ctx.fillText('Original analog — continuous, no "snapshots" needed', pad, pad - 8);
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.font = '11px Inter, sans-serif';
+    ctx.fillText('Digital recording takes discrete snapshots (samples) of this wave →', pad, H - 10);
+    return;
+  }
+
+  // Original wave (ghost)
+  ctx.strokeStyle = 'rgba(108,92,231,0.2)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let px = 0; px <= drawW; px++) {
+    const t = (px / drawW) * Math.PI * 4;
+    const v = complexWave(t);
+    const x = pad + px, y = pad + drawH / 2 - v * (drawH / 2) * 0.85;
+    px === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Sample points
+  const n = currentSampleCount;
+  const points = [];
+  for (let i = 0; i <= n; i++) {
+    const px = (i / n) * drawW;
+    const t = (px / drawW) * Math.PI * 4;
+    const v = complexWave(t);
+    points.push({ x: pad + px, y: pad + drawH / 2 - v * (drawH / 2) * 0.85 });
+  }
+
+  // Reconstructed line (connect samples)
+  const lineColor = n <= 8 ? '#e74c3c' : n <= 20 ? '#e67e22' : n <= 44 ? '#2ecc71' : '#00cec9';
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+  ctx.stroke();
+
+  // Sample dots
+  ctx.fillStyle = lineColor;
+  points.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, n <= 20 ? 4 : n <= 44 ? 3 : 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Vertical sample lines
+  ctx.strokeStyle = lineColor.replace(')', ',0.2)').replace('rgb', 'rgba');
+  ctx.lineWidth = 1;
+  points.forEach(p => {
+    ctx.beginPath();
+    ctx.moveTo(p.x, pad + drawH / 2);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  });
+
+  // Labels
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '11px Inter, sans-serif';
+  ctx.fillText('Original', pad, pad - 8);
+  ctx.fillStyle = lineColor;
+  ctx.fillText(n + ' samples → reconstructed', pad + 80, pad - 8);
+}
+
+// === Dynamic Range Demo ===
+function animateDynRange() {
+  if(dynAnimFrame) { cancelAnimationFrame(dynAnimFrame); dynAnimFrame = null; }
+  let t = 0;
+  function frame() {
+    drawDynRange('dynRange8', 8, t);
+    drawDynRange('dynRange24', 24, t);
+    t += 0.03;
+    dynAnimFrame = requestAnimationFrame(frame);
+  }
+  frame();
+  // Stop after 8 seconds
+  setTimeout(() => { if(dynAnimFrame) cancelAnimationFrame(dynAnimFrame); dynAnimFrame = null; }, 8000);
+}
+
+function drawDynRange(canvasId, bits, t) {
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const pad = 20, drawW = W - pad * 2, drawH = H - pad * 2;
+
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, W, H);
+
+  const levels = Math.pow(2, Math.min(bits, 12)); // cap visual levels
+  const noiseFloor = bits <= 8 ? 0.08 : bits <= 16 ? 0.002 : 0.0001;
+
+  // Signal: loud part then very quiet part
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+
+  for (let px = 0; px <= drawW; px++) {
+    const x = px / drawW;
+    // Volume envelope: loud (0-0.4), fade (0.4-0.5), quiet (0.5-1.0)
+    let amplitude;
+    if (x < 0.4) amplitude = 0.8;
+    else if (x < 0.5) amplitude = 0.8 - (x - 0.4) / 0.1 * 0.75;
+    else amplitude = 0.05; // very quiet
+
+    const wave = Math.sin((x * 30 + t) * Math.PI * 2) * amplitude;
+
+    // Quantize
+    let quantized = Math.round(wave / (2 / levels)) * (2 / levels);
+
+    // Add noise floor
+    if (bits <= 8) {
+      quantized += (Math.random() - 0.5) * noiseFloor * 2;
+    }
+
+    const drawX = pad + px;
+    const drawY = pad + drawH / 2 - quantized * (drawH / 2) * 0.9;
+
+    ctx.strokeStyle = x < 0.4 ? (bits <= 8 ? '#e67e22' : '#2ecc71') : (bits <= 8 ? 'rgba(231,76,60,0.4)' : '#00cec9');
+
+    if (px === 0) ctx.moveTo(drawX, drawY);
+    else ctx.lineTo(drawX, drawY);
+  }
+  ctx.stroke();
+
+  // "LOUD" and "quiet" labels
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = '10px Inter, sans-serif';
+  ctx.fillText('LOUD', pad + 10, pad + 12);
+  ctx.fillText('quiet →', pad + drawW * 0.55, pad + 12);
+
+  // Noise floor line for 8-bit
+  if (bits <= 8) {
+    ctx.strokeStyle = 'rgba(231,76,60,0.4)';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
+    const noiseY1 = pad + drawH / 2 - noiseFloor * (drawH / 2) * 0.9;
+    const noiseY2 = pad + drawH / 2 + noiseFloor * (drawH / 2) * 0.9;
+    ctx.beginPath(); ctx.moveTo(pad, noiseY1); ctx.lineTo(W - pad, noiseY1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad, noiseY2); ctx.lineTo(W - pad, noiseY2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(231,76,60,0.6)';
+    ctx.fillText('noise floor', W - pad - 60, noiseY1 - 4);
+  }
+}
+
+// Init quality demos when slide is visible
+function initQualityDemos() {
+  drawBitDepth();
+  drawSampleRate();
+  animateDynRange();
+}
+
+// ═══════════════════════════════════════
+// EQ SLIDERS
+// ═══════════════════════════════════════
+const eqBands=[{l:'32 Hz'},{l:'64 Hz'},{l:'125 Hz'},{l:'250 Hz'},{l:'500 Hz'},{l:'1 kHz'},{l:'2 kHz'},{l:'4 kHz'},{l:'8 kHz'},{l:'16 kHz'}];
+const eqPresets={'flat':{v:[0,0,0,0,0,0,0,0,0,0],n:'Flat',d:'All equal. Reference setting.'},'bass-boost':{v:[6,5,3,1,0,0,0,0,0,0],n:'Bass Boost',d:'Extra low energy. EDM/hip-hop. Too much = muddy.'},'vocal':{v:[-2,-1,0,2,4,4,2,1,0,-1],n:'Vocal Focus',d:'Boosts midrange where voice lives.'},'v-shape':{v:[4,3,1,-1,-3,-3,-1,1,3,4],n:'V-Shape',d:'Bass + treble up, mid cut. "Exciting" but less vocal clarity.'},'warm':{v:[3,2,1,1,0,-1,-2,-2,-1,0],n:'Warm',d:'Gentle bass, less treble. Jazz/classical. Less fatigue.'},'bright':{v:[-1,0,0,0,0,1,2,3,3,2],n:'Bright',d:'Upper boost for detail and "air". Hi-Res detail revealed.'}};
+function initEQ(){const c=document.getElementById('eqSliders');const cols=['var(--sub-bass)','var(--bass)','var(--bass)','var(--low-mid)','var(--mid)','var(--mid)','var(--upper-mid)','var(--presence)','var(--brilliance)','var(--brilliance)'];eqBands.forEach((b,i)=>{const ch=document.createElement('div');ch.className='eq-channel';ch.innerHTML=`<div class="db-val" id="eq-val-${i}" style="color:${cols[i]}">0 dB</div><input type="range" min="-12" max="12" value="0" id="eq-slider-${i}" oninput="updateEqVal(${i})"><div class="label">${b.l}</div>`;c.appendChild(ch)})}
+function updateEqVal(i){const v=document.getElementById('eq-slider-'+i).value;document.getElementById('eq-val-'+i).textContent=(v>0?'+':'')+v+' dB';if(eqFilters[i])eqFilters[i].gain.value=parseFloat(v)}
+function applyPreset(n,btn){const p=eqPresets[n];p.v.forEach((v,i)=>{document.getElementById('eq-slider-'+i).value=v;updateEqVal(i)});document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const d=document.getElementById('eqDesc');d.innerHTML=`<h3>${p.n}</h3><p>${p.d}</p>`;d.classList.add('active')}
+
+// ═══════════════════════════════════════
+// EQ BARS
+// ═══════════════════════════════════════
+function createEqBars(id){const c=document.getElementById(id);const cols=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#00cec9','#0984e3','#6c5ce7','#fd79a8'];for(let i=0;i<30;i++){const b=document.createElement('div');b.className='eq-bar';b.style.background=cols[i%cols.length];b.style.setProperty('--h',(20+Math.random()*60)+'px');b.style.animationDelay=(Math.random()*.5)+'s';c.appendChild(b)}}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+initDots();createEqBars('titleBars');createEqBars('thanksBars');
+drawWave();initInstruments();initEQ();initMiniPiano();initQualityDemos();
+document.getElementById('prevBtn').disabled=true;
+selectGenre('rock',document.querySelector('.genre-tab'));
+document.addEventListener('click',()=>{ensureAudioCtx();loadSF('acoustic_grand_piano')},{once:true});
+</script>
+</body>
+</html>
